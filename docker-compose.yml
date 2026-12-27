@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: starr_copilot
+      POSTGRES_USER: starr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-starr_local_dev_pw}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U starr -d starr_copilot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      EVAL_ENABLED: ${EVAL_ENABLED:-true}
+      DATABASE_URL: postgresql+psycopg://starr:${POSTGRES_PASSWORD:-starr_local_dev_pw}@db:5432/starr_copilot
+      STORAGE_DIR: /app/storage
+      QUEUE_BACKEND: ${QUEUE_BACKEND:-db}
+      REDIS_URL: redis://redis:6379/0
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      SOAP_ENABLED: ${SOAP_ENABLED:-true}
+      SOAP_ENDPOINT: ${SOAP_ENDPOINT:-https://d1zpa9eaxy19y4.cloudfront.net/core}
+      SOAP_NAMESPACE: ${SOAP_NAMESPACE:-http://starrhealth.example/core/v1}
+      SOAP_USERNAME: ${SOAP_USERNAME:-}
+      SOAP_PASSWORD: ${SOAP_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-min-32-chars}
+      AUTH_DEMO_ADMIN_PASSWORD: ${AUTH_DEMO_ADMIN_PASSWORD:-StarrAdmin@2026}
+      AUTH_DEMO_OFFICER_PASSWORD: ${AUTH_DEMO_OFFICER_PASSWORD:-StarrOfficer@2026}
+      DATA_RESIDENCY_REGION: ${DATA_RESIDENCY_REGION:-ap-south-1}
+      POLICY_CHANGE_CUTOFF_DATE: "2027-01-01"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+    volumes:
+      - claim_storage:/app/storage
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  redisdata:
+  claim_storage:

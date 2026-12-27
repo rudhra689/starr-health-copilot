@@ -1,0 +1,618 @@
+{
+  "gold_set_20": {
+    "n_claims": 20,
+    "decision_correct": 20,
+    "decision_accuracy": 1.0,
+    "exact_payable_count": 18,
+    "exact_payable_accuracy": 0.9,
+    "payable_within_1_inr_accuracy": 1.0,
+    "payable_mae_inr": 0.1,
+    "field_metrics": {
+      "patient_name": {
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1": 0.9,
+        "tp": 18,
+        "fp": 2,
+        "fn": 2
+      },
+      "admission_date": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0
+      },
+      "discharge_date": {
+        "precision": 0.95,
+        "recall": 0.95,
+        "f1": 0.95,
+        "tp": 19,
+        "fp": 1,
+        "fn": 1
+      },
+      "diagnosis": {
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75,
+        "tp": 15,
+        "fp": 5,
+        "fn": 5
+      },
+      "total_billed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    "fraud_detection": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "avg_stage_latencies_ms": {
+      "download_ms": 0.0,
+      "ocr_classify_ms": 32085.0,
+      "extract_ms": 26.6,
+      "soap_policy_ms": 3.0,
+      "fraud_ms": 12.8,
+      "adjudicate_ms": 3.3
+    },
+    "estimated_cost_per_claim_inr": 0.12,
+    "per_claim": [
+      {
+        "claim_id": "CLM001",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 51300.0,
+        "pred_payable": 51300.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Geeta Menon",
+          "admission_date": "2026-11-21",
+          "discharge_date": "2026-11-27",
+          "diagnosis": "Dengue fever",
+          "total_billed": 51950.0
+        }
+      },
+      {
+        "claim_id": "CLM002",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 29900.0,
+        "pred_payable": 29900.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Dinesh Naidu",
+          "admission_date": "2026-10-02",
+          "discharge_date": "2026-10-04",
+          "diagnosis": "Pneumonia (18.9)",
+          "total_billed": 32900.0
+        }
+      },
+      {
+        "claim_id": "CLM003",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 83767.0,
+        "pred_payable": 83767.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Venkat Pillai",
+          "admission_date": "2026-11-21",
+          "discharge_date": "2026-11-27",
+          "diagnosis": "Dengue fever",
+          "total_billed": 139300.0
+        }
+      },
+      {
+        "claim_id": "CLM004",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 35700.0,
+        "pred_payable": 35700.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Lalitha Bhatt",
+          "admission_date": "2026-10-04",
+          "discharge_date": "2026-10-07",
+          "diagnosis": "Typhoid fever",
+          "total_billed": 35950.0
+        }
+      },
+      {
+        "claim_id": "CLM005",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 33733.0,
+        "pred_payable": 33733.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Mohan joshi",
+          "admission_date": "2026-10-04",
+          "discharge_date": "2026-10-07",
+          "diagnosis": "Pneumonia (j18.9) Medical management",
+          "total_billed": 53200.0
+        }
+      },
+      {
+        "claim_id": "CLM006",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 84400.0,
+        "pred_payable": 84400.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Anita lyer",
+          "admission_date": "2026-11-05",
+          "discharge_date": "2026-11-07",
+          "diagnosis": "Acuteappendicitis",
+          "total_billed": 85600.0
+        }
+      },
+      {
+        "claim_id": "CLM007",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 83900.0,
+        "pred_payable": 83900.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Naveen lyer",
+          "admission_date": "2026-10-14",
+          "discharge_date": "2026-10-20",
+          "diagnosis": "Pneumonia",
+          "total_billed": 84900.0
+        }
+      },
+      {
+        "claim_id": "CLM008",
+        "exp_decision": "query",
+        "pred_decision": "query",
+        "decision_ok": true,
+        "exp_payable": 43743.0,
+        "pred_payable": 43743.0,
+        "payable_error": 0.0,
+        "fraud_flags": [
+          "total_mismatch"
+        ],
+        "pred_fields": {
+          "patient_name": "Arvind Rao",
+          "admission_date": "2026-11-17",
+          "discharge_date": "2026-11-22",
+          "diagnosis": "Denguefever",
+          "total_billed": 57250.0
+        }
+      },
+      {
+        "claim_id": "CLM009",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 100080.0,
+        "pred_payable": 100080.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Arvind Chauhan",
+          "admission_date": "2026-10-22",
+          "discharge_date": "2026-10-28",
+          "diagnosis": "Fractureof radius",
+          "total_billed": 125700.0
+        }
+      },
+      {
+        "claim_id": "CLM010",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 44145.0,
+        "pred_payable": 44144.0,
+        "payable_error": 1.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Anita Das",
+          "admission_date": "2026-10-14",
+          "discharge_date": "2026-10-18",
+          "diagnosis": "Typhoid fever",
+          "total_billed": 68100.0
+        }
+      },
+      {
+        "claim_id": "CLM011",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 114500.0,
+        "pred_payable": 114500.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Shobha Kulkarni",
+          "admission_date": "2026-10-25",
+          "discharge_date": "2026-10-28",
+          "diagnosis": "Acute appendicitis",
+          "total_billed": 114750.0
+        }
+      },
+      {
+        "claim_id": "CLM012",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 40000.0,
+        "pred_payable": 40000.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Prakash Bhatt",
+          "admission_date": "2026-10-08",
+          "discharge_date": "2026-10-09",
+          "diagnosis": "Cataract",
+          "total_billed": 107800.0
+        }
+      },
+      {
+        "claim_id": "CLM013",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 24000.0,
+        "pred_payable": 24000.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Naveen Joshi",
+          "admission_date": "2026-11-15",
+          "discharge_date": "2026-11-16",
+          "diagnosis": "Cataract",
+          "total_billed": 84500.0
+        }
+      },
+      {
+        "claim_id": "CLM014",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 56080.0,
+        "pred_payable": 56080.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Geeta Saxena",
+          "admission_date": "2026-11-21",
+          "discharge_date": "2026-11-27",
+          "diagnosis": "Pneumonia(18.9)",
+          "total_billed": 70500.0
+        }
+      },
+      {
+        "claim_id": "CLM015",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 59845.0,
+        "pred_payable": 59844.0,
+        "payable_error": 1.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Kavita Saxena",
+          "admission_date": "2026-11-24",
+          "discharge_date": "2026-11-28",
+          "diagnosis": "Medical management",
+          "total_billed": 97000.0
+        }
+      },
+      {
+        "claim_id": "CLM016",
+        "exp_decision": "query",
+        "pred_decision": "query",
+        "decision_ok": true,
+        "exp_payable": 40000.0,
+        "pred_payable": 40000.0,
+        "payable_error": 0.0,
+        "fraud_flags": [
+          "impossible_dates"
+        ],
+        "pred_fields": {
+          "patient_name": "Anita Bhatt",
+          "admission_date": "2026-10-16",
+          "discharge_date": "2026-10-14",
+          "diagnosis": "Cataract",
+          "total_billed": 139250.0
+        }
+      },
+      {
+        "claim_id": "CLM017",
+        "exp_decision": "approve",
+        "pred_decision": "approve",
+        "decision_ok": true,
+        "exp_payable": 131400.0,
+        "pred_payable": 131400.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Prakash Saxena",
+          "admission_date": "2026-10-31",
+          "discharge_date": "2026-11-03",
+          "diagnosis": "Fracture ofradius",
+          "total_billed": 133450.0
+        }
+      },
+      {
+        "claim_id": "CLM018",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 24000.0,
+        "pred_payable": 24000.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Lalitha Joshi",
+          "admission_date": "2026-11-19",
+          "discharge_date": "2026-11-20",
+          "diagnosis": "Cataract",
+          "total_billed": 110300.0
+        }
+      },
+      {
+        "claim_id": "CLM019",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 33522.0,
+        "pred_payable": 33522.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Anita Joshi",
+          "admission_date": "2026-11-15",
+          "discharge_date": "2026-11-17",
+          "diagnosis": "Pneumonia (18.9)",
+          "total_billed": 45150.0
+        }
+      },
+      {
+        "claim_id": "CLM020",
+        "exp_decision": "partial",
+        "pred_decision": "partial",
+        "decision_ok": true,
+        "exp_payable": 35000.0,
+        "pred_payable": 35000.0,
+        "payable_error": 0.0,
+        "fraud_flags": [],
+        "pred_fields": {
+          "patient_name": "Naveen Das",
+          "admission_date": "2026-11-02",
+          "discharge_date": "2026-11-03",
+          "diagnosis": "Cataract",
+          "total_billed": 97000.0
+        }
+      }
+    ]
+  },
+  "policy_change_2027": {
+    "before_change_request": {
+      "n_cases": 7,
+      "decision_accuracy": 0.7143,
+      "exact_payable_accuracy": 0.2857,
+      "claim_type_accuracy": 1.0,
+      "policy_version_accuracy": 0.1429,
+      "details": [
+        {
+          "case_id": "M7-01",
+          "expected_payable": 28000,
+          "predicted_payable": 13417,
+          "expected_decision": "approve",
+          "predicted_decision": "partial",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Payable as per policy"
+        },
+        {
+          "case_id": "M7-02",
+          "expected_payable": 34000,
+          "predicted_payable": 34400,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Payable as per policy"
+        },
+        {
+          "case_id": "M7-03",
+          "expected_payable": 22950,
+          "predicted_payable": 27000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Payable as per policy"
+        },
+        {
+          "case_id": "M7-04",
+          "expected_payable": 35000,
+          "predicted_payable": 40000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Co-pay 20% (clause 6.1)"
+        },
+        {
+          "case_id": "M7-05",
+          "expected_payable": 40000,
+          "predicted_payable": 40000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2026.1-pre-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": true,
+          "reason": "Co-pay 20% (clause 6.1)"
+        },
+        {
+          "case_id": "M7-06",
+          "expected_payable": 34000,
+          "predicted_payable": 40000,
+          "expected_decision": "partial",
+          "predicted_decision": "approve",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Payable as per policy"
+        },
+        {
+          "case_id": "M7-07",
+          "expected_payable": 30000,
+          "predicted_payable": 30000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": false,
+          "reason": "Co-pay 10% (clause 6.1)"
+        }
+      ]
+    },
+    "after_change_request": {
+      "n_cases": 7,
+      "decision_accuracy": 1.0,
+      "exact_payable_accuracy": 1.0,
+      "claim_type_accuracy": 1.0,
+      "policy_version_accuracy": 1.0,
+      "details": [
+        {
+          "case_id": "M7-01",
+          "expected_payable": 28000,
+          "predicted_payable": 28000,
+          "expected_decision": "approve",
+          "predicted_decision": "approve",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Payable as per policy"
+        },
+        {
+          "case_id": "M7-02",
+          "expected_payable": 34000,
+          "predicted_payable": 34000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Non-network co-pay 15% (Jan 2027 addendum)"
+        },
+        {
+          "case_id": "M7-03",
+          "expected_payable": 22950,
+          "predicted_payable": 22950,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Non-network co-pay 15% (Jan 2027 addendum)"
+        },
+        {
+          "case_id": "M7-04",
+          "expected_payable": 35000,
+          "predicted_payable": 35000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Combined co-pay 30% (20% + 15%; combined 35% capped at 30%)"
+        },
+        {
+          "case_id": "M7-05",
+          "expected_payable": 40000,
+          "predicted_payable": 40000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2026.1-pre-jan2027",
+          "predicted_version": "2026.1-pre-jan2027",
+          "exact_match": true,
+          "reason": "Co-pay 20% (clause 6.1)"
+        },
+        {
+          "case_id": "M7-06",
+          "expected_payable": 34000,
+          "predicted_payable": 34000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "inpatient",
+          "predicted_type": "inpatient",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Non-network co-pay 15% (Jan 2027 addendum)"
+        },
+        {
+          "case_id": "M7-07",
+          "expected_payable": 30000,
+          "predicted_payable": 30000,
+          "expected_decision": "partial",
+          "predicted_decision": "partial",
+          "expected_type": "daycare",
+          "predicted_type": "daycare",
+          "expected_version": "2027.1-jan2027",
+          "predicted_version": "2027.1-jan2027",
+          "exact_match": true,
+          "reason": "Cataract sub-limit INR 40,000 (clause 4.3); Combined co-pay 25% (10% + 15%)"
+        }
+      ]
+    }
+  },
+  "reeval_wall_seconds": 0.83
+}
