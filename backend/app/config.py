@@ -37,6 +37,15 @@ def _float(name: str, default: float) -> float:
         return default
 
 
+def _normalize_database_url(url: str) -> str:
+    u = url.strip()
+    if u.startswith("postgres://"):
+        return "postgresql+psycopg://" + u[len("postgres://"):]
+    if u.startswith("postgresql://"):
+        return "postgresql+psycopg://" + u[len("postgresql://"):]
+    return u
+
+
 class Settings:
     IS_VERCEL: bool = _bool("VERCEL", False)
     APP_ENV: str = os.getenv("APP_ENV", "production" if _bool("VERCEL", False) else "development")
@@ -60,15 +69,19 @@ class Settings:
     EVAL_ENABLED: bool = _bool("EVAL_ENABLED", True)
     EVAL_API_KEY: str = os.getenv("EVAL_API_KEY", "").strip()
 
-    # Database
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{('/tmp/starr_copilot.db' if _bool('VERCEL', False) else (BASE_DIR / 'starr_copilot.db').as_posix())}",
+    # Database (auto-normalize postgres:// or postgresql:// -> postgresql+psycopg://)
+    DATABASE_URL: str = _normalize_database_url(
+        os.getenv(
+            "DATABASE_URL",
+            f"sqlite:///{('/tmp/starr_copilot.db' if _bool('VERCEL', False) else (BASE_DIR / 'starr_copilot.db').as_posix())}",
+        )
     )
 
-    # Storage (uses /tmp/storage on Vercel; persistent bytes are also stored in PostgreSQL)
+    # Storage (uses /tmp/starr_storage on Vercel; persistent bytes are also stored in PostgreSQL)
     STORAGE_DIR: Path = Path(
-        os.getenv("STORAGE_DIR", "/tmp/starr_storage" if _bool("VERCEL", False) else str(BASE_DIR / "storage"))
+        "/tmp/starr_storage"
+        if _bool("VERCEL", False) and not os.getenv("STORAGE_DIR", "").startswith("/tmp")
+        else os.getenv("STORAGE_DIR", "/tmp/starr_storage" if _bool("VERCEL", False) else str(BASE_DIR / "storage"))
     ).resolve()
     MAX_UPLOAD_MB: int = _int("MAX_UPLOAD_MB", 25)
     ALLOWED_UPLOAD_EXTENSIONS: List[str] = [
@@ -130,7 +143,11 @@ class Settings:
     DATA_RESIDENCY_REGION: str = os.getenv("DATA_RESIDENCY_REGION", "ap-south-1")
 
     def ensure_dirs(self) -> None:
-        self.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+        try:
+            self.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            self.STORAGE_DIR = Path("/tmp/starr_storage").resolve()
+            self.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 settings = Settings()

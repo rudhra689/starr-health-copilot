@@ -50,24 +50,30 @@ def _seed_policy_versions() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    settings.ensure_dirs()
-    init_db()
-    _seed_policy_versions()
-    db = SessionLocal()
+    app.state.startup_error = None
     try:
-        auth.seed_default_users(db)
-    finally:
-        db.close()
+        settings.ensure_dirs()
+        init_db()
+        _seed_policy_versions()
+        db = SessionLocal()
+        try:
+            auth.seed_default_users(db)
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.exception("Database/startup initialization failed during lifespan")
+        app.state.startup_error = f"{type(exc).__name__}: {exc}"
 
     if settings.QUEUE_BACKEND == "db":
         job_worker.start()
 
     logger.info(
-        "Starr Health Claims Copilot started (env=%s, eval_enabled=%s, region=%s, queue=%s)",
+        "Starr Health Claims Copilot started (env=%s, eval_enabled=%s, region=%s, queue=%s, startup_error=%s)",
         settings.APP_ENV,
         settings.EVAL_ENABLED,
         settings.DATA_RESIDENCY_REGION,
         settings.QUEUE_BACKEND,
+        app.state.startup_error,
     )
     yield
     if settings.QUEUE_BACKEND == "db":
@@ -105,7 +111,8 @@ def health():
     except ImportError:
         ocr_mode = "ocrspace-v2" if settings.OCR_API_KEY else "unconfigured"
     return {
-        "status": "ok",
+        "status": "degraded" if getattr(app.state, "startup_error", None) else "ok",
+        "startup_error": getattr(app.state, "startup_error", None),
         "service": "starr-health-claims-copilot",
         "eval_enabled": settings.EVAL_ENABLED,
         "data_residency_region": settings.DATA_RESIDENCY_REGION,
