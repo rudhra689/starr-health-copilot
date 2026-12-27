@@ -104,7 +104,7 @@ The repository is configured for zero-config Vercel deployment via [vercel.json]
 
 | Variable | Value / Notes |
 |---|---|
-| `DATABASE_URL` | `postgresql+psycopg://postgres:<PASSWORD>@db.<PROJECT>.supabase.co:5432/postgres?sslmode=require` (from Supabase Mumbai) |
+| `DATABASE_URL` | `postgresql+psycopg://postgres.<PROJECT>:<PASSWORD>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require` (Supabase Transaction Pooler port `6543`; `NullPool` + `prepare_threshold=None` enabled automatically on Vercel) |
 | `EVAL_ENABLED` | `true` |
 | `SOAP_ENABLED` | `true` |
 | `SOAP_USERNAME` | `sandbox` |

@@ -100,3 +100,29 @@ def test_serverless_mode_eval_and_blob_persistence(tmp_path):
     finally:
         settings.QUEUE_BACKEND = orig_q
         app.dependency_overrides.clear()
+
+
+def test_vercel_supabase_transaction_pooler_db_config():
+    from sqlalchemy.pool import NullPool
+    from app.database import build_engine_kwargs
+
+    # Vercel + Supabase Transaction Pooler (port 6543) -> NullPool & prepared statements disabled
+    kw_vercel = build_engine_kwargs(
+        "postgresql+psycopg://postgres.proj:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require",
+        is_vercel=True,
+    )
+    assert kw_vercel["poolclass"] is NullPool
+    assert kw_vercel["pool_pre_ping"] is False
+    assert kw_vercel["connect_args"]["prepare_threshold"] is None
+    assert "pool_size" not in kw_vercel
+    assert "max_overflow" not in kw_vercel
+
+    # Local / Docker PostgreSQL -> standard QueuePool settings preserved
+    kw_local = build_engine_kwargs(
+        "postgresql+psycopg://starr:pw@db:5432/starr_copilot",
+        is_vercel=False,
+    )
+    assert kw_local["pool_pre_ping"] is True
+    assert kw_local["pool_size"] == 10
+    assert kw_local["max_overflow"] == 20
+    assert "poolclass" not in kw_local

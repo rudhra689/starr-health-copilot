@@ -2,25 +2,44 @@
 
 from __future__ import annotations
 
-from typing import Generator
+from typing import Any, Dict, Generator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
 is_sqlite = settings.DATABASE_URL.startswith("sqlite")
 
-engine_kwargs = {
-    "future": True,
-    "pool_pre_ping": not is_sqlite,
-}
-if is_sqlite:
-    engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
-else:
-    engine_kwargs["pool_size"] = 10
-    engine_kwargs["max_overflow"] = 20
 
+def build_engine_kwargs(database_url: str, is_vercel: bool = False) -> Dict[str, Any]:
+    """Build SQLAlchemy create_engine kwargs for SQLite, Docker Postgres, or Vercel + Supabase Pooler."""
+    sqlite_mode = database_url.startswith("sqlite")
+    kwargs: Dict[str, Any] = {"future": True}
+
+    if sqlite_mode:
+        kwargs["pool_pre_ping"] = False
+        kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+        return kwargs
+
+    uses_transaction_pooler = ":6543" in database_url or is_vercel
+    if uses_transaction_pooler:
+        # Vercel serverless + Supabase Transaction Pooler (port 6543):
+        # NullPool avoids holding connections across frozen lambdas;
+        # prepare_threshold=None disables psycopg3 prepared statements for Supavisor/PgBouncer.
+        kwargs["poolclass"] = NullPool
+        kwargs["pool_pre_ping"] = False
+        kwargs["connect_args"] = {"prepare_threshold": None}
+    else:
+        kwargs["pool_pre_ping"] = True
+        kwargs["pool_size"] = 10
+        kwargs["max_overflow"] = 20
+
+    return kwargs
+
+
+engine_kwargs = build_engine_kwargs(settings.DATABASE_URL, is_vercel=settings.IS_VERCEL)
 engine = create_engine(settings.DATABASE_URL, **engine_kwargs)
 
 if is_sqlite:
