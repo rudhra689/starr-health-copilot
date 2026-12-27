@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: starr-health-copilot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: QUEUE_BACKEND
+        value: db
+      - key: WORKER_CONCURRENCY
+        value: "2"
+      - key: SOAP_ENABLED
+        value: "true"
+      - key: SOAP_ENDPOINT
+        value: https://d1zpa9eaxy19y4.cloudfront.net/core
+      - key: SOAP_NAMESPACE
+        value: http://starrhealth.example/core/v1
+      - key: SOAP_USERNAME
+        value: sandbox
+      - key: SOAP_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: AUTH_DEMO_OFFICER_PASSWORD
+        sync: false
+      - key: POLICY_CHANGE_CUTOFF_DATE
+        value: "2027-01-01"
+      - key: DATA_RESIDENCY_REGION
+        value: ap-south-1
+      - key: LLM_PROVIDER
+        value: none
+      - key: ALLOW_NON_INDIA_LLM
+        value: "false"
