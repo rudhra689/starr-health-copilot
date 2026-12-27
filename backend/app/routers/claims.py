@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import asc, desc, func, or_
 from sqlalchemy.orm import Session
 
@@ -36,7 +36,7 @@ from app.services.audit import log_audit_event
 from app.services.chat import answer_claim_question
 from app.services.extractor import parse_date_str, parse_decimal_amount
 from app.services.pipeline import run_adjudication_only
-from app.services.queue import enqueue_job
+from app.services.queue import enqueue_job, run_pending_jobs_for_claim
 from app.services.soap_client import SoapError, soap_client
 from app.services.storage import save_claim_document
 
@@ -404,6 +404,7 @@ async def upload_claim(
             content_type=meta["content_type"],
             file_size_bytes=meta["file_size_bytes"],
             sha256_hash=meta["sha256_hash"],
+            file_data=meta.get("file_data"),
         )
         db.add(doc)
         saved_count += 1
@@ -430,6 +431,9 @@ def get_claim_detail(claim_id: str, db: Session = Depends(get_db)):
     claim = db.query(Claim).filter(Claim.claim_id == claim_id).first()
     if not claim:
         raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")
+    if settings.QUEUE_BACKEND == "serverless" and claim.status == "queued":
+        run_pending_jobs_for_claim(db, claim.id, job_types=["process_claim"])
+        db.refresh(claim)
     return _serialize_claim_detail(claim)
 
 
@@ -439,20 +443,29 @@ def download_document_file(document_id: int, db: Session = Depends(get_db)):
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     p = Path(doc.storage_path).resolve()
-    if settings.STORAGE_DIR.resolve() not in p.parents or not p.exists():
-        raise HTTPException(status_code=404, detail="Stored document missing")
-    return FileResponse(path=str(p), media_type=doc.content_type, filename=doc.filename)
+    if settings.STORAGE_DIR.resolve() in p.parents and p.exists():
+        return FileResponse(path=str(p), media_type=doc.content_type, filename=doc.filename)
+    if doc.file_data:
+        return Response(
+            content=doc.file_data,
+            media_type=doc.content_type,
+            headers={"Content-Disposition": f'inline; filename="{doc.filename}"'},
+        )
+    raise HTTPException(status_code=404, detail="Stored document missing")
 
 
 @router.get("/pages/{page_id}/image")
 def get_page_image(page_id: int, db: Session = Depends(get_db)):
     pg = db.query(DocumentPage).filter(DocumentPage.id == page_id).first()
-    if not pg or not pg.image_path:
+    if not pg:
         raise HTTPException(status_code=404, detail="Page image not found")
-    p = Path(pg.image_path).resolve()
-    if settings.STORAGE_DIR.resolve() not in p.parents or not p.exists():
-        raise HTTPException(status_code=404, detail="Rendered page image missing")
-    return FileResponse(path=str(p), media_type="image/png")
+    if pg.image_path:
+        p = Path(pg.image_path).resolve()
+        if settings.STORAGE_DIR.resolve() in p.parents and p.exists():
+            return FileResponse(path=str(p), media_type="image/png")
+    if pg.image_data:
+        return Response(content=pg.image_data, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Rendered page image missing")
 
 
 @router.post("/claims/{claim_id}/decision")
@@ -694,6 +707,10 @@ def sync_claim_to_soap(
         f"Officer {user.username} queued SOAP synchronization for {claim.claim_id} (RequestId={claim.soap_request_id})",
         actor=user.username, claim_db_id=claim.id, claim_id_str=claim.claim_id, commit=True,
     )
+    if settings.QUEUE_BACKEND == "serverless":
+        run_pending_jobs_for_claim(db, claim.id, job_types=["sync_soap"])
+        db.refresh(claim)
+        return {"status": claim.soap_sync_status, "request_id": claim.soap_request_id, "reference_number": claim.soap_reference_number}
     return {"status": "queued", "request_id": claim.soap_request_id}
 
 

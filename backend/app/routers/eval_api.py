@@ -40,7 +40,7 @@ from app.schemas import (
     EvalClaimSubmittedResponse,
 )
 from app.services.audit import log_audit_event
-from app.services.queue import enqueue_job
+from app.services.queue import enqueue_job, run_pending_jobs_for_claim
 
 router = APIRouter(prefix="/api/eval", tags=["evaluation"])
 
@@ -141,6 +141,10 @@ def get_eval_claim_status(claim_id: str, request: Request, db: Session = Depends
     claim = db.query(Claim).filter(Claim.claim_id == claim_id).first()
     if not claim:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Claim '{claim_id}' not found")
+
+    if settings.QUEUE_BACKEND == "serverless" and claim.status == "queued":
+        run_pending_jobs_for_claim(db, claim.id, job_types=["process_claim"])
+        db.refresh(claim)
 
     if claim.status in ("queued", "processing"):
         return EvalClaimStatusResponse(status=claim.status)

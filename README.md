@@ -88,6 +88,37 @@ docker compose logs -f
 docker compose down
 ```
 
+### 5. Vercel Deployment (Native Python FastAPI + React + Supabase PostgreSQL)
+
+The repository is configured for zero-config Vercel deployment via [vercel.json](vercel.json), [api/index.py](api/index.py), and slim root [requirements.txt](requirements.txt) (< 80 MB unzipped, well within Vercel's 250 MB function limit):
+
+- **Framework Preset**: `Other` (handled by `vercel.json`)
+- **Build Command**: `cd frontend && npm install --no-audit --no-fund && npm run build`
+- **Output Directory**: `frontend/dist`
+- **Function Entrypoint**: `api/index.py` (`maxDuration: 60`)
+- **Serverless Queue**: Automatically uses `QUEUE_BACKEND=serverless` when `VERCEL=1` (no daemon threads; jobs persist in Supabase PostgreSQL and execute cleanly on status/detail poll)
+- **Persistent Document & Page Storage**: Uploaded files and rendered page PNGs are stored both in `/tmp/starr_storage` and as `BYTEA` blobs in Supabase PostgreSQL (`documents.file_data`, `document_pages.image_data`) so cold starts never lose files.
+- **Region (`bom1`)**: On **Vercel Pro**, set Function Region to **Mumbai (`bom1`)** in Project Settings → Functions. On **Vercel Hobby**, region selection is not supported (defaults to `iad1`), while Supabase PostgreSQL remains in **`ap-south-1` (Mumbai)**.
+
+#### Required Vercel Environment Variables
+
+| Variable | Value / Notes |
+|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://postgres:<PASSWORD>@db.<PROJECT>.supabase.co:5432/postgres?sslmode=require` (from Supabase Mumbai) |
+| `EVAL_ENABLED` | `true` |
+| `SOAP_ENABLED` | `true` |
+| `SOAP_USERNAME` | `sandbox` |
+| `SOAP_PASSWORD` | `starr-sandbox` |
+| `OCR_PROVIDER` | `ocrspace` |
+| `OCR_API_KEY` | Your free OCR.space API key (from `https://ocr.space/ocrapi`; needed on Vercel slim bundle since local `opencv`+`onnxruntime` exceeds 250 MB) |
+| `JWT_SECRET` | Random 32+ char secret |
+| `AUTH_DEMO_ADMIN_PASSWORD` | Admin password for officer workbench |
+| `AUTH_DEMO_OFFICER_PASSWORD` | Officer password for workbench overrides |
+| `POLICY_CHANGE_CUTOFF_DATE` | `2027-01-01` |
+| `DATA_RESIDENCY_REGION` | `ap-south-1` |
+| `LLM_PROVIDER` | `none` |
+| `ALLOW_NON_INDIA_LLM` | `false` |
+
 ---
 
 ## Running Tests

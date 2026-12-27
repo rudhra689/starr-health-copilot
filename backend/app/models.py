@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -162,6 +163,7 @@ class Document(Base):
     page_count = Column(Integer, nullable=False, default=1)
     primary_category = Column(String(32), nullable=True)  # bill, discharge, prescription, ID, other
     download_error = Column(Text, nullable=True)
+    file_data = Column(LargeBinary, nullable=True)  # Persistent DB blob for serverless environments
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     claim = relationship("Claim", back_populates="documents")
@@ -183,6 +185,7 @@ class DocumentPage(Base):
     ocr_text = Column(Text, nullable=True)
     ocr_blocks_json = Column(JSON, nullable=True)  # list of {text, bbox, confidence}
     page_hash = Column(String(64), nullable=True, index=True)
+    image_data = Column(LargeBinary, nullable=True)  # Persistent DB PNG blob for serverless environments
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     document = relationship("Document", back_populates="pages")

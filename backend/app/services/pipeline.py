@@ -39,7 +39,7 @@ from app.services.extractor import extract_claim_data, parse_date_str
 from app.services.fraud import detect_fraud_signals
 from app.services.ocr import render_document_pages, run_ocr_on_image
 from app.services.soap_client import SoapError, soap_client
-from app.services.storage import claim_storage_dir, download_remote_file, save_claim_document
+from app.services.storage import claim_storage_dir, download_remote_file, ensure_local_file, save_claim_document
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +260,7 @@ def process_claim_pipeline(
                     file_size_bytes=meta["file_size_bytes"],
                     sha256_hash=meta["sha256_hash"],
                     source_url=url,
+                    file_data=meta.get("file_data"),
                 )
                 db.add(doc)
                 db.commit()
@@ -310,7 +311,8 @@ def process_claim_pipeline(
                 })
             continue
 
-        rendered = render_document_pages(doc.storage_path, doc.content_type, pages_dir, f"doc{doc.id}")
+        local_doc_path = ensure_local_file(doc.storage_path, doc.file_data, claim.claim_id, doc.filename)
+        rendered = render_document_pages(local_doc_path, doc.content_type, pages_dir, f"doc{doc.id}")
         doc.page_count = len(rendered)
         cats = []
         for rp in rendered:
@@ -329,6 +331,7 @@ def process_claim_pipeline(
                 ocr_text=ocr_text,
                 ocr_blocks_json=blocks,
                 page_hash=rp["page_hash"],
+                image_data=rp.get("image_bytes"),
             )
             db.add(page_row)
             all_page_dicts.append({

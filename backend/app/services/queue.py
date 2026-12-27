@@ -223,4 +223,44 @@ class BackgroundJobWorker:
             _execute_job(job_id, worker_id)
 
 
+def run_pending_jobs_for_claim(
+    db: Session,
+    claim_db_id: int,
+    job_types: Optional[List[str]] = None,
+) -> int:
+    """Serverless-safe synchronous drain of queued jobs for a single claim (no daemon threads).
+
+    Used on Vercel when polling status or fetching claim detail. Respects job retries/backoff.
+    """
+    executed = 0
+    while True:
+        q = db.query(ProcessingJob).filter(
+            ProcessingJob.claim_db_id == claim_db_id,
+            ProcessingJob.status == "queued",
+        )
+        if job_types:
+            q = q.filter(ProcessingJob.job_type.in_(job_types))
+        job = q.order_by(ProcessingJob.id.asc()).first()
+        if not job:
+            break
+        job.status = "running"
+        job.attempts += 1
+        job.locked_at = _utcnow()
+        job.worker_id = "serverless-inline"
+        db.commit()
+        _execute_job(job.id, "serverless-inline")
+        db.expire_all()
+        executed += 1
+        # If the job failed and was re-queued with a future run_after, stop spinning inside one request
+        refreshed = db.query(ProcessingJob).filter(ProcessingJob.id == job.id).first()
+        if refreshed and refreshed.status == "queued":
+            # In serverless mode, perform immediate retry attempts up to max_retries if transient,
+            # or let next poll pick it up once run_after passes
+            if refreshed.attempts >= refreshed.max_retries:
+                break
+            time.sleep(min(2.0, settings.JOB_RETRY_BACKOFF_SECONDS))
+            continue
+    return executed
+
+
 job_worker = BackgroundJobWorker(concurrency=settings.WORKER_CONCURRENCY)

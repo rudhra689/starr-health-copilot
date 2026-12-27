@@ -38,16 +38,20 @@ def _float(name: str, default: float) -> float:
 
 
 class Settings:
-    APP_ENV: str = os.getenv("APP_ENV", "development")
+    IS_VERCEL: bool = _bool("VERCEL", False)
+    APP_ENV: str = os.getenv("APP_ENV", "production" if _bool("VERCEL", False) else "development")
     APP_HOST: str = os.getenv("APP_HOST", "0.0.0.0")
     APP_PORT: int = _int("APP_PORT", 8000)
-    PUBLIC_BASE_URL: str = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+    PUBLIC_BASE_URL: str = os.getenv(
+        "PUBLIC_BASE_URL",
+        f"https://{os.getenv('VERCEL_URL')}" if os.getenv("VERCEL_URL") else "http://localhost:8000",
+    ).rstrip("/")
 
     CORS_ORIGINS: List[str] = [
         origin.strip()
         for origin in os.getenv(
             "CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://localhost:8000",
+            "*",
         ).split(",")
         if origin.strip()
     ]
@@ -59,11 +63,13 @@ class Settings:
     # Database
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'starr_copilot.db').as_posix()}",
+        f"sqlite:///{('/tmp/starr_copilot.db' if _bool('VERCEL', False) else (BASE_DIR / 'starr_copilot.db').as_posix())}",
     )
 
-    # Storage
-    STORAGE_DIR: Path = Path(os.getenv("STORAGE_DIR", str(BASE_DIR / "storage"))).resolve()
+    # Storage (uses /tmp/storage on Vercel; persistent bytes are also stored in PostgreSQL)
+    STORAGE_DIR: Path = Path(
+        os.getenv("STORAGE_DIR", "/tmp/starr_storage" if _bool("VERCEL", False) else str(BASE_DIR / "storage"))
+    ).resolve()
     MAX_UPLOAD_MB: int = _int("MAX_UPLOAD_MB", 25)
     ALLOWED_UPLOAD_EXTENSIONS: List[str] = [
         ext.strip().lower()
@@ -73,8 +79,11 @@ class Settings:
     DOWNLOAD_TIMEOUT_SECONDS: int = _int("DOWNLOAD_TIMEOUT_SECONDS", 30)
     MAX_DOWNLOAD_MB: int = _int("MAX_DOWNLOAD_MB", 25)
 
-    # Queue / worker
-    QUEUE_BACKEND: str = os.getenv("QUEUE_BACKEND", "db").strip().lower()
+    # Queue / worker ("db" for daemon worker, "serverless" for Vercel, "celery" for Redis+Celery)
+    QUEUE_BACKEND: str = os.getenv(
+        "QUEUE_BACKEND",
+        "serverless" if _bool("VERCEL", False) else "db",
+    ).strip().lower()
     WORKER_CONCURRENCY: int = _int("WORKER_CONCURRENCY", 4)
     JOB_MAX_RETRIES: int = _int("JOB_MAX_RETRIES", 3)
     JOB_RETRY_BACKOFF_SECONDS: int = _int("JOB_RETRY_BACKOFF_SECONDS", 2)
@@ -94,6 +103,8 @@ class Settings:
 
     # OCR / AI (India data residency enforced)
     OCR_PROVIDER: str = os.getenv("OCR_PROVIDER", "auto").strip().lower()
+    OCR_API_KEY: str = os.getenv("OCR_API_KEY", "").strip()
+    OCR_API_URL: str = os.getenv("OCR_API_URL", "https://api.ocr.space/parse/image").strip()
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "none").strip().lower()
     LLM_MODEL: str = os.getenv("LLM_MODEL", "").strip()
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "").strip()

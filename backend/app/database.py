@@ -45,5 +45,18 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
+    from sqlalchemy import inspect, text
     from app import models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    # Lightweight additive column migration for existing SQLite/Postgres DBs
+    insp = inspect(engine)
+    blob_type = "BYTEA" if not is_sqlite else "BLOB"
+    with engine.begin() as conn:
+        if "documents" in insp.get_table_names():
+            cols = {c["name"] for c in insp.get_columns("documents")}
+            if "file_data" not in cols:
+                conn.execute(text(f"ALTER TABLE documents ADD COLUMN file_data {blob_type}"))
+        if "document_pages" in insp.get_table_names():
+            cols = {c["name"] for c in insp.get_columns("document_pages")}
+            if "image_data" not in cols:
+                conn.execute(text(f"ALTER TABLE document_pages ADD COLUMN image_data {blob_type}"))

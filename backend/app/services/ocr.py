@@ -10,13 +10,13 @@ Uses:
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import numpy as np
 from PIL import Image, ImageOps
 
 from app.config import settings
@@ -76,11 +76,15 @@ def render_document_pages(storage_path: str, content_type: str, output_dir: Path
                 if max(pil_img.size) > 2200:
                     pil_img.thumbnail((2200, 2200), Image.Resampling.LANCZOS)
                 out_path = output_dir / f"{doc_prefix}_p{idx + 1}.png"
-                pil_img.save(out_path, format="PNG")
+                buf = io.BytesIO()
+                pil_img.save(buf, format="PNG")
+                img_bytes = buf.getvalue()
+                out_path.write_bytes(img_bytes)
                 page_hash = _compute_visual_hash(pil_img)
                 pages.append({
                     "page_number": idx + 1,
                     "image_path": str(out_path),
+                    "image_bytes": img_bytes,
                     "width": pil_img.width,
                     "height": pil_img.height,
                     "page_hash": page_hash,
@@ -93,11 +97,15 @@ def render_document_pages(storage_path: str, content_type: str, output_dir: Path
             if max(pil_img.size) > 2600:
                 pil_img.thumbnail((2600, 2600), Image.Resampling.LANCZOS)
             out_path = output_dir / f"{doc_prefix}_p1.png"
-            pil_img.save(out_path, format="PNG")
+            buf = io.BytesIO()
+            pil_img.save(buf, format="PNG")
+            img_bytes = buf.getvalue()
+            out_path.write_bytes(img_bytes)
             page_hash = _compute_visual_hash(pil_img)
             pages.append({
                 "page_number": 1,
                 "image_path": str(out_path),
+                "image_bytes": img_bytes,
                 "width": pil_img.width,
                 "height": pil_img.height,
                 "page_hash": page_hash,
@@ -107,12 +115,10 @@ def render_document_pages(storage_path: str, content_type: str, output_dir: Path
 
 
 def _compute_visual_hash(img: Image.Image) -> str:
-    """Compute a normalized perceptual hash (dHash-like 64x64 grayscale digest) to spot duplicate scans."""
+    """Compute a normalized perceptual hash (64x64 grayscale quantized digest) without requiring numpy."""
     small = img.convert("L").resize((64, 64), Image.Resampling.BILINEAR)
-    arr = np.asarray(small, dtype=np.uint8)
-    # Quantize to tolerate tiny JPEG compression noise
-    quant = (arr // 16).astype(np.uint8)
-    return hashlib.sha256(quant.tobytes()).hexdigest()
+    quant = bytes((px // 16) for px in small.getdata())
+    return hashlib.sha256(quant).hexdigest()
 
 
 def _sort_blocks_reading_order(blocks: List[OcrBlock]) -> List[OcrBlock]:
@@ -166,15 +172,90 @@ def group_blocks_into_rows(blocks: List[Dict[str, Any]], y_tolerance_ratio: floa
     return rows
 
 
-def run_ocr_on_image(image_path: str) -> Tuple[str, List[Dict[str, Any]], str]:
-    """Run local OCR on a single rendered page PNG.
+def _run_ocrspace(image_path: str) -> Tuple[str, List[Dict[str, Any]], str]:
+    """Run OCR via OCR.space HTTP API (used on slim serverless runtimes like Vercel when RapidOCR is omitted)."""
+    import httpx
 
+    api_key = settings.OCR_API_KEY
+    if not api_key:
+        raise RuntimeError("OCR_API_KEY is required when using OCR_PROVIDER=ocrspace")
+
+    with open(image_path, "rb") as f:
+        img_bytes = f.read()
+
+    # Compress oversized PNGs slightly if > 950 KB for OCR.space free tier 1 MB limit
+    if len(img_bytes) > 950_000:
+        with Image.open(io.BytesIO(img_bytes)) as im:
+            buf = io.BytesIO()
+            im.convert("RGB").save(buf, format="JPEG", quality=85)
+            img_bytes = buf.getvalue()
+            fname = "page.jpg"
+            mime = "image/jpeg"
+    else:
+        fname = "page.png"
+        mime = "image/png"
+
+    with httpx.Client(timeout=25.0) as client:
+        resp = client.post(
+            settings.OCR_API_URL,
+            headers={"apikey": api_key},
+            data={"language": "eng", "isOverlayRequired": "true", "OCREngine": "2"},
+            files={"file": (fname, img_bytes, mime)},
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+
+    if payload.get("IsErroredOnProcessing"):
+        raise RuntimeError(f"OCR.space error: {payload.get('ErrorMessage')}")
+
+    blocks: List[OcrBlock] = []
+    for parsed in payload.get("ParsedResults") or []:
+        overlay = parsed.get("TextOverlay") or {}
+        for line in overlay.get("Lines") or []:
+            words = line.get("Words") or []
+            line_text = (line.get("LineText") or "").strip()
+            if not line_text or not words:
+                continue
+            xs1 = [int(w.get("Left", 0)) for w in words]
+            ys1 = [int(w.get("Top", 0)) for w in words]
+            xs2 = [int(w.get("Left", 0)) + int(w.get("Width", 0)) for w in words]
+            ys2 = [int(w.get("Top", 0)) + int(w.get("Height", 0)) for w in words]
+            blocks.append(
+                OcrBlock(
+                    text=line_text,
+                    bbox=[min(xs1), min(ys1), max(xs2), max(ys2)],
+                    confidence=0.92,
+                )
+            )
+
+    ordered = _sort_blocks_reading_order(blocks)
+    block_dicts = [b.to_dict() for b in ordered]
+    rows = group_blocks_into_rows(block_dicts)
+    full_lines = ["  ".join(item["text"] for item in row) for row in rows]
+    return "\n".join(full_lines), block_dicts, "ocrspace-v2"
+
+
+def run_ocr_on_image(image_path: str) -> Tuple[str, List[Dict[str, Any]], str]:
+    """Run OCR on a single rendered page PNG.
+
+    Uses local RapidOCR ONNX when installed, or OCR.space API in slim serverless deployments.
     Returns (full_text, blocks_list, engine_name).
     """
-    engine = _get_rapid_ocr()
-    # Thread-safe call using RapidOCR ONNX
-    with _ocr_lock:
-        result, _elapse = engine(image_path)
+    provider = settings.OCR_PROVIDER
+    if provider == "ocrspace":
+        return _run_ocrspace(image_path)
+
+    try:
+        engine = _get_rapid_ocr()
+        with _ocr_lock:
+            result, _elapse = engine(image_path)
+    except ImportError:
+        if settings.OCR_API_KEY:
+            return _run_ocrspace(image_path)
+        raise RuntimeError(
+            "Local RapidOCR is not installed in this slim serverless environment and OCR_API_KEY is not set. "
+            "Set OCR_PROVIDER=ocrspace and OCR_API_KEY in Vercel environment variables."
+        )
 
     blocks: List[OcrBlock] = []
     if result:

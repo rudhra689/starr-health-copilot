@@ -99,7 +99,21 @@ def save_claim_document(claim_id: str, filename: str, content: bytes, content_ty
         "content_type": detected_mime,
         "file_size_bytes": len(content),
         "sha256_hash": sha256,
+        "file_data": content,
     }
+
+
+def ensure_local_file(storage_path: str, file_data: bytes | None, claim_id: str, fallback_name: str = "doc.bin") -> str:
+    """Ensure document exists on local disk (materializes from DB blob on serverless cold starts)."""
+    p = Path(storage_path)
+    if p.exists():
+        return str(p)
+    if file_data:
+        folder = claim_storage_dir(claim_id)
+        target = folder / (p.name or sanitize_filename(fallback_name))
+        target.write_bytes(file_data)
+        return str(target)
+    raise FileNotFoundError(f"Document file not found on disk or in database: {storage_path}")
 
 
 def _assert_safe_url(url: str) -> None:

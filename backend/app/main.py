@@ -99,6 +99,11 @@ app.include_router(audit.router)
 
 @app.get("/api/health")
 def health():
+    try:
+        import rapidocr_onnxruntime  # noqa: F401
+        ocr_mode = "rapidocr-onnxruntime"
+    except ImportError:
+        ocr_mode = "ocrspace-v2" if settings.OCR_API_KEY else "unconfigured"
     return {
         "status": "ok",
         "service": "starr-health-claims-copilot",
@@ -106,7 +111,8 @@ def health():
         "data_residency_region": settings.DATA_RESIDENCY_REGION,
         "policy_cutoff_date": settings.POLICY_CHANGE_CUTOFF_DATE.isoformat(),
         "queue_backend": settings.QUEUE_BACKEND,
-        "ocr_provider": "rapidocr-onnxruntime",
+        "is_vercel": settings.IS_VERCEL,
+        "ocr_provider": ocr_mode,
         "llm_provider": settings.LLM_PROVIDER,
     }
 
