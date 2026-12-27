@@ -72,12 +72,20 @@ npm run build   # outputs frontend/dist (served automatically by FastAPI on :800
 npm run dev
 ```
 
-### 4. Docker Compose (Production-Style)
+### 4. Docker Compose (Production-Style — Windows Docker Desktop & Linux)
+
+Service ports:
+- **Frontend (Nginx SPA)**: `8080` (`http://localhost:8080`)
+- **Backend (FastAPI + Worker)**: `8000` (`http://localhost:8000/api/health`)
+- **PostgreSQL**: `5432` (internal / persistent `pgdata` volume)
+- **Redis**: `6379` (internal / persistent `redisdata` volume)
 
 ```bash
-docker compose up --build -d
-# Frontend: http://localhost:8080
-# Backend API: http://localhost:8000/api/health
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose logs -f
+docker compose down
 ```
 
 ---
